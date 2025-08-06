@@ -97,7 +97,6 @@ elif st.session_state.step == 2:
             st.warning("Please enter all student details.")
 
 # Step 3: Quiz Questions
-# Step 3: Quiz Questions
 elif st.session_state.step == 3:
     st.subheader(f"Step 3: Question {st.session_state.current_question} of {st.session_state.total_questions}")
 
@@ -138,13 +137,15 @@ Ask the first question.
 
         # Use full option texts in radio
         options = q_data.get("options", [])
-        user_answer = st.radio("Your Answer", options)
+        user_answer = st.radio("Your Answer", options, format_func=lambda x: x)
 
         if st.button("Next ➡️"):
-            st.session_state.answers.append(user_answer)
+            # Extract selected key from full text like "b) He goes..."
+            selected_key = next((opt[0].lower() for opt in options if opt == user_answer), None)
+            st.session_state.answers.append(selected_key)
 
-            # Check if user's selected option matches the correct answer
-            if "answer" in q_data and user_answer.strip().lower() == q_data["options"][ord(q_data["answer"].lower()) - ord("a")].strip().lower():
+            # Scoring: compare using option key
+            if "answer" in q_data and selected_key == q_data["answer"].lower():
                 st.session_state.score += 1
 
             st.session_state.current_question += 1
@@ -167,7 +168,6 @@ Ask the first question.
                 st.session_state.step = 4
                 st.rerun()
 
-        # Step 4: Final Result
 # Step 4: Final Result
 elif st.session_state.step == 4:
     st.subheader("🎉 Quiz Completed!")
@@ -182,10 +182,9 @@ elif st.session_state.step == 4:
     st.markdown("### 📋 Detailed Answer Review")
 
     for i in range(total):
-        # Get the assistant's JSON response
         q_response = st.session_state.history[i * 2 + 1]["content"]
         q_data = extract_question_data(q_response)
-        
+
         if not q_data:
             continue
 
@@ -204,7 +203,7 @@ elif st.session_state.step == 4:
         st.markdown(f"- Correct answer: **{correct_option_text}**")
         st.markdown(f"- Result: {result_icon}")
         st.markdown("---")
-        
+
 if st.button("🔁 Restart Quiz"):
     st.session_state.clear()
     st.rerun()
