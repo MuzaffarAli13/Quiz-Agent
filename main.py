@@ -7,7 +7,6 @@ import asyncio
 import json
 import re
 from instructions import instructions
-
 # Load API Key and Model
 load_dotenv()
 set_tracing_disabled(True)
@@ -28,7 +27,7 @@ model = OpenAIChatCompletionsModel(
 quiz_agent = Agent(
     name="Quiz Agent",
     instructions=instructions,
-    model=model
+    model=model,
 )
 
 # Extract JSON from assistant's response
@@ -203,6 +202,23 @@ elif st.session_state.step == 4:
         st.markdown(f"- Correct answer: **{correct_option_text}**")
         st.markdown(f"- Result: {result_icon}")
         st.markdown("---")
+        # Post result to sheet
+    try:
+        from post_result import post_result_data_to_sheet
+    
+        name = st.session_state.student_info["name"]
+        roll_no = st.session_state.student_info["roll_no"]
+        classs = st.session_state.student_info["class"]
+        topic = st.session_state.quiz_info["topic"]
+        total_quiz = str(total)
+        correct_quiz = str(correct)
+        final_score = str(total_score)
+         
+        response = asyncio.run(post_result_data_to_sheet(name, roll_no, classs, topic, total_quiz, correct_quiz, final_score))
+        st.info(f"📤 Result submitted: {response}")
+    except Exception as e:
+        st.warning(f"❌ Failed to submit result: {e}")
+
 
 if st.button("🔁 Restart Quiz"):
     st.session_state.clear()
